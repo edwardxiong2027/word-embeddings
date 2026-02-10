@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Embeddings Visualization | Edward Xiong Research</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .header {
+            text-align: center;
+            padding: 40px 20px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #a29bfe, #74b9ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #aaa;
+            font-size: 1.1rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .canvas-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #embeddingCanvas {
+            width: 100%;
+            background: #0a0a1a;
+            border-radius: 10px;
+            cursor: grab;
+        }
+
+        #embeddingCanvas:active {
+            cursor: grabbing;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .control-group {
+            margin-bottom: 18px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #a29bfe;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .control-group select,
+        .control-group input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.9rem;
+        }
+
+        .control-group select:focus,
+        .control-group input:focus {
+            outline: none;
+            border-color: #a29bfe;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #a29bfe, #74b9ff);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(162, 155, 254, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .analogy-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .analogy-section h3 {
+            color: #a29bfe;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .analogy-formula {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .analogy-word {
+            padding: 8px 15px;
+            background: rgba(162, 155, 254, 0.2);
+            border-radius: 8px;
+            color: #a29bfe;
+            font-weight: 600;
+        }
+
+        .analogy-op {
+            color: #888;
+            font-size: 1.2rem;
+        }
+
+        .analogy-result {
+            padding: 8px 15px;
+            background: rgba(116, 185, 255, 0.3);
+            border-radius: 8px;
+            color: #74b9ff;
+            font-weight: 600;
+        }
+
+        .similarity-list {
+            margin-top: 15px;
+        }
+
+        .similarity-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+
+        .similarity-word {
+            color: #a29bfe;
+        }
+
+        .similarity-score {
+            color: #74b9ff;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .theory-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .theory-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .theory-card h3 {
+            color: #a29bfe;
+            margin-bottom: 15px;
+        }
+
+        .theory-card p {
+            color: #ccc;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .formula {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            color: #a29bfe;
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .vector-example {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            margin: 15px 0;
+        }
+
+        .vector-cell {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: #666;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 40px;
+        }
+
+        .footer a {
+            color: #a29bfe;
+            text-decoration: none;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>Word Embeddings Visualization</h1>
+        <p>Exploring Semantic Space with Vector Representations</p>
+    </header>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="embeddingCanvas" width="800" height="550"></canvas>
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>Word Category</label>
+                    <select id="categorySelect" onchange="updateCategory()">
+                        <option value="all">All Words</option>
+                        <option value="animals">Animals</option>
+                        <option value="countries">Countries</option>
+                        <option value="emotions">Emotions</option>
+                        <option value="professions">Professions</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Find Similar Words</label>
+                    <input type="text" id="searchWord" placeholder="Enter a word..." onkeyup="if(event.key==='Enter')findSimilar()">
+                </div>
+
+                <button class="btn btn-primary" onclick="findSimilar()">Find Similar</button>
+                <button class="btn btn-secondary" onclick="resetView()">Reset View</button>
+
+                <div class="analogy-section">
+                    <h3>Word Analogies</h3>
+                    <p style="color: #888; font-size: 0.8rem; margin-bottom: 10px;">
+                        king - man + woman = ?
+                    </p>
+                    <div class="analogy-formula">
+                        <span class="analogy-word" id="word1">king</span>
+                        <span class="analogy-op">-</span>
+                        <span class="analogy-word" id="word2">man</span>
+                        <span class="analogy-op">+</span>
+                        <span class="analogy-word" id="word3">woman</span>
+                        <span class="analogy-op">=</span>
+                        <span class="analogy-result" id="analogyResult">queen</span>
+                    </div>
+                    <button class="btn btn-secondary" onclick="newAnalogy()">New Analogy</button>
+                </div>
+
+                <div class="similarity-list" id="similarWords">
+                    <h4 style="color: #a29bfe; margin-bottom: 10px; font-size: 0.9rem;">Similar Words</h4>
+                    <!-- Populated dynamically -->
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #ff6b6b;"></div>
+                        <span>Animals</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #48dbfb;"></div>
+                        <span>Countries</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #feca57;"></div>
+                        <span>Emotions</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #a29bfe;"></div>
+                        <span>Professions</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="theory-section">
+            <div class="theory-card">
+                <h3>What are Word Embeddings?</h3>
+                <p>Word embeddings are dense vector representations of words in a continuous vector space. Words with similar meanings are mapped to nearby points.</p>
+                <p>Each word is represented as a vector of real numbers (typically 100-300 dimensions):</p>
+                <div class="vector-example" id="vectorExample"></div>
+                <p style="text-align: center; color: #888; font-size: 0.85rem;">Example: "king" → [0.2, -0.4, 0.1, ...]</p>
+            </div>
+
+            <div class="theory-card">
+                <h3>Semantic Relationships</h3>
+                <p>The magic of embeddings: semantic relationships become vector arithmetic!</p>
+                <div class="formula">
+                    vec("king") - vec("man") + vec("woman")<br>
+                    ≈ vec("queen")
+                </div>
+                <p>This works because the model learns that the relationship between king/queen is analogous to man/woman.</p>
+            </div>
+
+            <div class="theory-card">
+                <h3>Training Methods</h3>
+                <p><strong>Word2Vec (2013):</strong> Predicts words from context (CBOW) or context from words (Skip-gram).</p>
+                <p><strong>GloVe (2014):</strong> Global Vectors - uses word co-occurrence statistics from a corpus.</p>
+                <p><strong>FastText (2016):</strong> Extends Word2Vec with subword information (handles rare words better).</p>
+                <p><strong>BERT (2018):</strong> Contextual embeddings that change based on sentence context.</p>
+            </div>
+
+            <div class="theory-card">
+                <h3>Measuring Similarity</h3>
+                <p>Cosine similarity measures the angle between two vectors:</p>
+                <div class="formula">
+                    cos(θ) = (A · B) / (||A|| × ||B||)
+                </div>
+                <p>Values range from -1 (opposite) to 1 (identical). Words like "happy" and "joyful" have high similarity (~0.8), while "happy" and "computer" have low similarity (~0.1).</p>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>Created by <a href="https://edward-xiong-portfolio.web.app">Edward Xiong</a> | Diamond Bar High School Class of 2027</p>
+        <p style="margin-top: 10px;">Research Project: Distributed Representations in NLP</p>
+    </footer>
+
+    <script>
+        const canvas = document.getElementById('embeddingCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Simulated 2D embeddings (t-SNE reduced from higher dimensions)
+        const wordData = {
+            // Animals
+            dog: { x: 0.2, y: 0.3, category: 'animals' },
+            cat: { x: 0.25, y: 0.35, category: 'animals' },
+            lion: { x: 0.15, y: 0.4, category: 'animals' },
+            tiger: { x: 0.18, y: 0.42, category: 'animals' },
+            elephant: { x: 0.1, y: 0.25, category: 'animals' },
+            bird: { x: 0.3, y: 0.28, category: 'animals' },
+            fish: { x: 0.35, y: 0.22, category: 'animals' },
+            horse: { x: 0.22, y: 0.38, category: 'animals' },
+
+            // Countries
+            france: { x: 0.7, y: 0.2, category: 'countries' },
+            germany: { x: 0.72, y: 0.25, category: 'countries' },
+            italy: { x: 0.68, y: 0.22, category: 'countries' },
+            spain: { x: 0.65, y: 0.18, category: 'countries' },
+            japan: { x: 0.8, y: 0.3, category: 'countries' },
+            china: { x: 0.78, y: 0.35, category: 'countries' },
+            usa: { x: 0.6, y: 0.15, category: 'countries' },
+            canada: { x: 0.58, y: 0.12, category: 'countries' },
+
+            // Emotions
+            happy: { x: 0.4, y: 0.7, category: 'emotions' },
+            joyful: { x: 0.42, y: 0.72, category: 'emotions' },
+            sad: { x: 0.5, y: 0.75, category: 'emotions' },
+            angry: { x: 0.55, y: 0.68, category: 'emotions' },
+            fear: { x: 0.52, y: 0.8, category: 'emotions' },
+            love: { x: 0.38, y: 0.65, category: 'emotions' },
+            excited: { x: 0.45, y: 0.68, category: 'emotions' },
+            calm: { x: 0.35, y: 0.78, category: 'emotions' },
+
+            // Professions
+            doctor: { x: 0.75, y: 0.6, category: 'professions' },
+            nurse: { x: 0.77, y: 0.62, category: 'professions' },
+            teacher: { x: 0.8, y: 0.55, category: 'professions' },
+            engineer: { x: 0.85, y: 0.5, category: 'professions' },
+            lawyer: { x: 0.72, y: 0.58, category: 'professions' },
+            artist: { x: 0.7, y: 0.65, category: 'professions' },
+            scientist: { x: 0.82, y: 0.52, category: 'professions' },
+            chef: { x: 0.68, y: 0.7, category: 'professions' },
+
+            // Additional words for analogies
+            king: { x: 0.5, y: 0.45, category: 'professions' },
+            queen: { x: 0.52, y: 0.42, category: 'professions' },
+            man: { x: 0.48, y: 0.5, category: 'professions' },
+            woman: { x: 0.5, y: 0.48, category: 'professions' },
+            paris: { x: 0.71, y: 0.21, category: 'countries' },
+            berlin: { x: 0.73, y: 0.26, category: 'countries' },
+            tokyo: { x: 0.81, y: 0.31, category: 'countries' }
+        };
+
+        const categoryColors = {
+            animals: '#ff6b6b',
+            countries: '#48dbfb',
+            emotions: '#feca57',
+            professions: '#a29bfe'
+        };
+
+        const analogies = [
+            { a: 'king', b: 'man', c: 'woman', result: 'queen' },
+            { a: 'paris', b: 'france', c: 'germany', result: 'berlin' },
+            { a: 'doctor', b: 'hospital', c: 'school', result: 'teacher' },
+            { a: 'happy', b: 'joy', c: 'sadness', result: 'sad' }
+        ];
+
+        let currentAnalogy = 0;
+        let selectedWord = null;
+        let offsetX = 0, offsetY = 0;
+        let scale = 1;
+        let currentCategory = 'all';
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth - 40;
+            canvas.height = 500;
+            draw();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function updateCategory() {
+            currentCategory = document.getElementById('categorySelect').value;
+            draw();
+        }
+
+        function distance(w1, w2) {
+            const dx = wordData[w1].x - wordData[w2].x;
+            const dy = wordData[w1].y - wordData[w2].y;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function cosineSimilarity(w1, w2) {
+            // Simulate cosine similarity based on 2D distance
+            const dist = distance(w1, w2);
+            return Math.max(0, 1 - dist * 2);
+        }
+
+        function findSimilar() {
+            const searchTerm = document.getElementById('searchWord').value.toLowerCase();
+            if (!wordData[searchTerm]) {
+                alert('Word not in vocabulary. Try: dog, cat, france, happy, doctor, king, etc.');
+                return;
+            }
+
+            selectedWord = searchTerm;
+
+            // Find similar words
+            const similarities = Object.keys(wordData)
+                .filter(w => w !== searchTerm)
+                .map(w => ({ word: w, sim: cosineSimilarity(searchTerm, w) }))
+                .sort((a, b) => b.sim - a.sim)
+                .slice(0, 5);
+
+            // Update UI
+            const container = document.getElementById('similarWords');
+            container.innerHTML = '<h4 style="color: #a29bfe; margin-bottom: 10px; font-size: 0.9rem;">Similar to "' + searchTerm + '"</h4>';
+
+            similarities.forEach(s => {
+                const div = document.createElement('div');
+                div.className = 'similarity-item';
+                div.innerHTML = `
+                    <span class="similarity-word">${s.word}</span>
+                    <span class="similarity-score">${(s.sim * 100).toFixed(0)}%</span>
+                `;
+                container.appendChild(div);
+            });
+
+            draw();
+        }
+
+        function newAnalogy() {
+            currentAnalogy = (currentAnalogy + 1) % analogies.length;
+            const a = analogies[currentAnalogy];
+            document.getElementById('word1').textContent = a.a;
+            document.getElementById('word2').textContent = a.b;
+            document.getElementById('word3').textContent = a.c;
+            document.getElementById('analogyResult').textContent = a.result;
+        }
+
+        function resetView() {
+            selectedWord = null;
+            offsetX = 0;
+            offsetY = 0;
+            scale = 1;
+            document.getElementById('searchWord').value = '';
+            document.getElementById('similarWords').innerHTML = '<h4 style="color: #a29bfe; margin-bottom: 10px; font-size: 0.9rem;">Similar Words</h4>';
+            draw();
+        }
+
+        function draw() {
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < canvas.width; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            // Draw connections to selected word
+            if (selectedWord && wordData[selectedWord]) {
+                const sw = wordData[selectedWord];
+                const sx = sw.x * canvas.width * 0.8 + canvas.width * 0.1;
+                const sy = sw.y * canvas.height * 0.8 + canvas.height * 0.1;
+
+                Object.entries(wordData).forEach(([word, data]) => {
+                    if (word === selectedWord) return;
+                    if (currentCategory !== 'all' && data.category !== currentCategory) return;
+
+                    const similarity = cosineSimilarity(selectedWord, word);
+                    if (similarity > 0.5) {
+                        const x = data.x * canvas.width * 0.8 + canvas.width * 0.1;
+                        const y = data.y * canvas.height * 0.8 + canvas.height * 0.1;
+
+                        ctx.strokeStyle = `rgba(162, 155, 254, ${similarity * 0.5})`;
+                        ctx.lineWidth = similarity * 3;
+                        ctx.beginPath();
+                        ctx.moveTo(sx, sy);
+                        ctx.lineTo(x, y);
+                        ctx.stroke();
+                    }
+                });
+            }
+
+            // Draw words
+            Object.entries(wordData).forEach(([word, data]) => {
+                if (currentCategory !== 'all' && data.category !== currentCategory) return;
+
+                const x = data.x * canvas.width * 0.8 + canvas.width * 0.1;
+                const y = data.y * canvas.height * 0.8 + canvas.height * 0.1;
+                const color = categoryColors[data.category];
+
+                // Highlight selected word
+                const isSelected = word === selectedWord;
+                const radius = isSelected ? 25 : 18;
+
+                // Glow effect
+                if (isSelected) {
+                    const gradient = ctx.createRadialGradient(x, y, 0, x, y, 40);
+                    gradient.addColorStop(0, color + '60');
+                    gradient.addColorStop(1, 'transparent');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 40, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Circle
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Word label
+                ctx.fillStyle = '#fff';
+                ctx.font = isSelected ? 'bold 12px Arial' : '11px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(word, x, y + radius + 12);
+            });
+
+            // Draw axis labels
+            ctx.fillStyle = '#666';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Semantic Dimension 1', canvas.width / 2, canvas.height - 10);
+
+            ctx.save();
+            ctx.translate(15, canvas.height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Semantic Dimension 2', 0, 0);
+            ctx.restore();
+        }
+
+        // Create vector example
+        function createVectorExample() {
+            const container = document.getElementById('vectorExample');
+            const values = [0.2, -0.4, 0.1, 0.8, -0.2, 0.5, '...'];
+            values.forEach((v, i) => {
+                const cell = document.createElement('div');
+                cell.className = 'vector-cell';
+                cell.style.background = typeof v === 'number'
+                    ? `rgba(162, 155, 254, ${0.3 + Math.abs(v) * 0.5})`
+                    : 'rgba(100, 100, 100, 0.3)';
+                cell.style.color = typeof v === 'number' ? '#a29bfe' : '#888';
+                cell.textContent = typeof v === 'number' ? v.toFixed(1) : v;
+                container.appendChild(cell);
+            });
+        }
+
+        createVectorExample();
+        draw();
+    </script>
+</body>
+</html>
